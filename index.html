@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Student Management System 6.0</title>
+<style>
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(to right, #f0f4f7, #ffffff);
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background: #2c3e50;
+    color: white;
+    text-align: center;
+    padding: 20px;
+    font-size: 26px;
+    font-weight: bold;
+  }
+  .container {
+    max-width: 1100px;
+    margin: 30px auto;
+    background: #fff;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+  }
+  h2 {
+    color: #2c3e50;
+    border-bottom: 2px solid #27ae60;
+    padding-bottom: 5px;
+  }
+  input, select, textarea, button {
+    padding: 10px;
+    margin: 5px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 15px;
+  }
+  textarea { width: 100%; resize: vertical; }
+  button {
+    cursor: pointer;
+    background: #27ae60;
+    color: white;
+    border: none;
+    transition: 0.3s;
+  }
+  button:hover { background: #2ecc71; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+  }
+  th, td {
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: center;
+  }
+  th { background: #27ae60; color: white; }
+  .progress-bar {
+    height: 18px;
+    background-color: #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .progress {
+    height: 100%;
+    background-color: #27ae60;
+    text-align: center;
+    color: white;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<header>🌟 Smart Student Management System 6.0</header>
+
+<div class="container">
+
+  <!-- Add Student + Bio -->
+  <h2>➕ Add Student Bio Data</h2>
+  <input type="text" id="studentId" placeholder="Student ID">
+  <input type="text" id="studentName" placeholder="Student Name">
+  <input type="text" id="className" placeholder="Class">
+  <input type="date" id="dob" placeholder="Date of Birth">
+  <select id="gender">
+    <option value="">Gender</option>
+    <option>Male</option><option>Female</option><option>Other</option>
+  </select>
+  <input type="text" id="phone" placeholder="Phone Number">
+  <input type="email" id="email" placeholder="Email">
+  <textarea id="address" placeholder="Address"></textarea>
+  <button onclick="addOrUpdateStudent()">Add / Update Student</button>
+
+  <table id="studentTable">
+    <thead><tr><th>ID</th><th>Name</th><th>Class</th><th>Actions</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <!-- Daily Marks -->
+  <h2>📅 Add Daily Marks</h2>
+  <select id="markStudent"><option value="">Select Student</option></select>
+  <input type="number" id="dayNo" placeholder="Day Number (e.g. 1, 2, 3)">
+  <input type="text" id="subject" placeholder="Subject">
+  <input type="number" id="mark" placeholder="Mark (0–100)">
+  <button onclick="addDailyMark()">Add Daily Mark</button>
+
+  <!-- Attendance -->
+  <h2>✅ Add Attendance</h2>
+  <select id="attStudent"><option value="">Select Student</option></select>
+  <input type="number" id="attDay" placeholder="Day Number (e.g. 1, 2, 3)">
+  <select id="attStatus">
+    <option value="">Select Status</option>
+    <option value="Present">Present</option>
+    <option value="Absent">Absent</option>
+  </select>
+  <button onclick="addAttendance()">Add Attendance</button>
+
+  <!-- Reports -->
+  <h2>📊 Student Report</h2>
+  <select id="reportStudent"><option value="">Select Student</option></select>
+  <button onclick="showReport()">Show Report</button>
+  <div id="reportOutput" style="margin-top:20px;"></div>
+
+</div>
+
+<script>
+  const students = JSON.parse(localStorage.getItem('students6')) || {};
+
+  function saveData() { localStorage.setItem('students6', JSON.stringify(students)); }
+
+  function addOrUpdateStudent() {
+    const id = studentId.value.trim();
+    const name = studentName.value.trim();
+    const cls = className.value.trim();
+    if (!id || !name || !cls) return alert("Fill ID, Name & Class");
+
+    students[id] = students[id] || { marks: {}, attendance: {} };
+    students[id].name = name;
+    students[id].className = cls;
+    students[id].dob = dob.value;
+    students[id].gender = gender.value;
+    students[id].phone = phone.value;
+    students[id].email = email.value;
+    students[id].address = address.value;
+    saveData();
+    displayStudents();
+    updateDropdowns();
+    clearInputs();
+  }
+
+  function clearInputs() {
+    ['studentId','studentName','className','dob','gender','phone','email','address']
+    .forEach(id => document.getElementById(id).value = '');
+  }
+
+  function displayStudents() {
+    const tbody = document.querySelector("#studentTable tbody");
+    tbody.innerHTML = '';
+    for (let id in students) {
+      const s = students[id];
+      const row = `<tr>
+        <td>${id}</td>
+        <td>${s.name}</td>
+        <td>${s.className}</td>
+        <td>
+          <button onclick="editStudent('${id}')">✏ Edit</button>
+          <button style="background:#e74c3c" onclick="deleteStudent('${id}')">🗑 Delete</button>
+        </td>
+      </tr>`;
+      tbody.innerHTML += row;
+    }
+  }
+
+  function editStudent(id) {
+    const s = students[id];
+    studentId.value = id;
+    studentName.value = s.name;
+    className.value = s.className;
+    dob.value = s.dob || '';
+    gender.value = s.gender || '';
+    phone.value = s.phone || '';
+    email.value = s.email || '';
+    address.value = s.address || '';
+  }
+
+  function deleteStudent(id) {
+    if (confirm(`Delete ${students[id].name}?`)) {
+      delete students[id];
+      saveData();
+      displayStudents();
+      updateDropdowns();
+    }
+  }
+
+  // Add Daily Marks
+  function addDailyMark() {
+    const id = markStudent.value;
+    const day = dayNo.value.trim();
+    const subj = subject.value.trim();
+    const m = parseFloat(mark.value);
+    if (!id || !day || !subj || isNaN(m)) return alert("Fill all mark details");
+    students[id].marks[day] = students[id].marks[day] || {};
+    students[id].marks[day][subj] = m;
+    saveData();
+    alert(`✅ Mark added for ${students[id].name} - Day ${day}`);
+    dayNo.value = subject.value = mark.value = '';
+  }
+
+  // Add Attendance
+  function addAttendance() {
+    const id = attStudent.value;
+    const day = attDay.value.trim();
+    const status = attStatus.value;
+    if (!id || !day || !status) return alert("Fill all attendance details");
+    students[id].attendance[day] = status;
+    saveData();
+    alert(`📋 Attendance marked: ${students[id].name} - Day ${day} (${status})`);
+    attDay.value = attStatus.value = '';
+  }
+
+  // Report
+  function showReport() {
+    const id = reportStudent.value;
+    if (!id) return alert("Select student");
+    const s = students[id];
+    let report = `<h3>${s.name} (${s.className})</h3>
+    <h4>🧾 Bio Data</h4>
+    <table>
+      <tr><th>ID</th><td>${id}</td></tr>
+      <tr><th>Gender</th><td>${s.gender || '-'}</td></tr>
+      <tr><th>DOB</th><td>${s.dob || '-'}</td></tr>
+      <tr><th>Phone</th><td>${s.phone || '-'}</td></tr>
+      <tr><th>Email</th><td>${s.email || '-'}</td></tr>
+      <tr><th>Address</th><td>${s.address || '-'}</td></tr>
+    </table>`;
+
+    // Daily Marks
+    report += `<h4>📅 Daily Marks</h4>`;
+    if (!s.marks || Object.keys(s.marks).length === 0) {
+      report += "No marks available.";
+    } else {
+      for (let day in s.marks) {
+        report += `<h5>Day ${day}</h5><table><tr><th>Subject</th><th>Mark</th></tr>`;
+        let sum = 0, count = 0;
+        for (let subj in s.marks[day]) {
+          const m = s.marks[day][subj];
+          sum += m; count++;
+          report += `<tr><td>${subj}</td><td>${m}</td></tr>`;
+        }
+        const avg = (sum / count).toFixed(2);
+        report += `<tr><td><b>Average</b></td><td><b>${avg}</b></td></tr></table>
+        <div class="progress-bar"><div class="progress" style="width:${avg}%">${avg}%</div></div><br>`;
+      }
+    }
+
+    // Attendance
+    report += `<h4>✅ Attendance</h4>`;
+    if (!s.attendance || Object.keys(s.attendance).length === 0) {
+      report += "No attendance records.";
+    } else {
+      let present = 0, total = Object.keys(s.attendance).length;
+      report += `<table><tr><th>Day</th><th>Status</th></tr>`;
+      for (let day in s.attendance) {
+        const status = s.attendance[day];
+        if (status === "Present") present++;
+        report += `<tr><td>${day}</td><td>${status}</td></tr>`;
+      }
+      const percent = ((present / total) * 100).toFixed(2);
+      report += `<tr><td><b>Attendance %</b></td><td><b>${percent}%</b></td></tr></table>
+      <div class="progress-bar"><div class="progress" style="width:${percent}%">${percent}%</div></div>`;
+    }
+
+    reportOutput.innerHTML = report;
+  }
+
+  function updateDropdowns() {
+    ['markStudent','reportStudent','attStudent'].forEach(id => {
+      const sel = document.getElementById(id);
+      sel.innerHTML = '<option value="">Select Student</option>';
+      for (let sid in students) {
+        const opt = document.createElement('option');
+        opt.value = sid;
+        opt.textContent = `${students[sid].name} (${sid})`;
+        sel.appendChild(opt);
+      }
+    });
+  }
+
+  // On load
+  displayStudents();
+  updateDropdowns();
+</script>
+
+</body>
+</html>
